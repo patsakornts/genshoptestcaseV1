@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cabal Shop Testcase Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f9fafb;color:#111;min-height:100vh;padding:2rem 1rem 4rem;}
+.container{max-width:820px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #e5e7eb;padding:2rem;}
+h1{font-size:20px;font-weight:700;margin-bottom:4px;}
+.subtitle{font-size:13px;color:#6b7280;margin-bottom:2rem;}
+.footer{text-align:center;font-size:11px;color:#9ca3af;margin-top:2rem;padding-top:1.25rem;border-top:1px solid #f3f4f6;letter-spacing:0.03em;}
+.step-bar{display:flex;align-items:center;gap:6px;margin-bottom:2rem;}
+.sdot{width:28px;height:28px;border-radius:50%;border:1px solid #d1d5db;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#9ca3af;background:#fff;flex-shrink:0;}
+.sdot.active{background:#111;color:#fff;border-color:#111;}
+.sdot.done{background:#d1fae5;border-color:#6ee7b7;color:#065f46;}
+.sline{flex:1;height:1px;background:#e5e7eb;}
+.si{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.slabel{font-size:10px;color:#9ca3af;white-space:nowrap;}
+.sec{display:none;} .sec.on{display:block;}
+.sec-title{font-size:16px;font-weight:600;margin-bottom:4px;}
+.sec-sub{font-size:12px;color:#6b7280;margin-bottom:1.25rem;}
+.tpl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.5rem;}
+.tpl-card{border:1.5px solid #e5e7eb;border-radius:10px;padding:14px;cursor:pointer;transition:all 0.15s;background:#fff;}
+.tpl-card:hover{border-color:#9ca3af;background:#f9fafb;}
+.tpl-card.sel{border-color:#111;border-width:2px;}
+.tpl-prev{height:72px;border-radius:6px;background:#f3f4f6;margin-bottom:8px;overflow:hidden;padding:6px;}
+.tpl-name{font-size:13px;font-weight:600;color:#111;}
+.tpl-desc{font-size:11px;color:#6b7280;margin-top:2px;}
+.tabs{display:flex;gap:3px;background:#f3f4f6;border-radius:8px;padding:3px;margin-bottom:1.25rem;}
+.tab{flex:1;padding:7px 10px;font-size:13px;font-weight:500;border:none;background:transparent;border-radius:6px;cursor:pointer;color:#6b7280;transition:all 0.12s;}
+.tab.on{background:#fff;color:#111;box-shadow:0 0 0 1px #e5e7eb;}
+.tc{display:none;} .tc.on{display:block;}
+.shop-form{border:1px solid #e5e7eb;border-radius:10px;overflow:auto;}
+.shop-form table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:600px;}
+.shop-form th{background:#f5f5f5;font-size:10px;font-weight:600;color:#555;padding:7px 8px;border:1px solid #e5e7eb;text-align:center;}
+.shop-form td{padding:0;border:1px solid #e5e7eb;vertical-align:middle;}
+.shop-form td.lbl{padding:6px 8px;font-size:12px;font-weight:600;color:#111;background:#f9fafb;white-space:nowrap;}
+.shop-form td.exp-static{padding:6px 8px;font-size:11px;color:#374151;font-style:italic;background:#fff;}
+.shop-form td.inp input,.shop-form td.inp select{border:none;background:transparent;padding:6px 8px;font-size:12px;width:100%;outline:none;font-family:inherit;}
+.shop-form td.inp input:focus,.shop-form td.inp select:focus{background:#eff6ff;}
+.result-sel{cursor:pointer;}
+.scan-zone{border:1.5px dashed #d1d5db;border-radius:10px;padding:1.5rem;text-align:center;cursor:pointer;transition:all 0.15s;background:#f9fafb;position:relative;margin-bottom:1rem;}
+.scan-zone:hover{border-color:#9ca3af;}
+.scan-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.scan-prev{margin-bottom:1rem;}
+.scan-prev img{max-width:100%;border-radius:8px;max-height:180px;object-fit:contain;}
+.loading-pill{display:inline-flex;align-items:center;gap:8px;background:#f3f4f6;border-radius:20px;padding:6px 14px;font-size:12px;color:#6b7280;border:1px solid #e5e7eb;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spinner{width:13px;height:13px;border:2px solid #e5e7eb;border-top-color:#111;border-radius:50%;animation:spin 0.7s linear infinite;}
+.scan-res{background:#f9fafb;border-radius:8px;padding:14px;border:1px solid #e5e7eb;margin-bottom:1rem;}
+.scan-res-title{font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;}
+.srow{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.srow label{font-size:12px;color:#111;flex:1;cursor:pointer;}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem;}
+.btn-p{background:#111;color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;transition:opacity 0.15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-p:hover{opacity:0.85;}
+.btn-s{background:#fff;color:#111;border:1px solid #d1d5db;border-radius:8px;padding:9px 20px;font-size:13px;cursor:pointer;transition:background 0.15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-s:hover{background:#f3f4f6;}
+.btn-sm{padding:6px 14px;font-size:12px;}
+.btn-green{background:#059669;color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;transition:opacity 0.15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-green:hover{opacity:0.85;}
+.out-wrap{border:1px solid #e5e7eb;border-radius:10px;overflow:auto;margin-bottom:1rem;}
+.out-table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:600px;}
+.out-table th{font-size:10px;font-weight:600;color:#6b7280;padding:7px 8px;border:1px solid #e5e7eb;text-align:center;background:#f9fafb;}
+.out-table td{padding:7px 8px;border:1px solid #e5e7eb;font-size:11px;vertical-align:middle;}
+.out-table td.field{font-weight:600;background:#f5f5f5;color:#111;white-space:nowrap;}
+.out-table td.exp-val{color:#6b7280;}
+.out-table td.exp-italic{color:#374151;font-style:italic;}
+.out-table td.info-cell{background:#dbeafe;color:#1e40af;font-weight:600;}
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;}
+.badge.pass{background:#dcfce7;color:#166534;}
+.badge.fail{background:#fee2e2;color:#991b1b;}
+.badge.na{background:#f3f4f6;color:#6b7280;}
+.badge.pend{background:#fef9c3;color:#92400e;}
+.prog-wrap{height:5px;background:#e5e7eb;border-radius:3px;margin:0 0 1.25rem;}
+.prog-fill{height:5px;border-radius:3px;transition:width 0.4s;}
+.api-box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:1.25rem;margin-bottom:1.25rem;}
+.api-box-title{font-size:13px;font-weight:600;color:#111;margin-bottom:0.75rem;display:flex;align-items:center;gap:6px;}
+.api-steps{list-style:none;padding:0;margin:0 0 1rem;}
+.api-steps li{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;font-size:12px;color:#374151;line-height:1.5;}
+.api-steps li .num{width:20px;height:20px;border-radius:50%;background:#111;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.api-steps li a{color:#2563eb;text-decoration:none;}
+.api-steps li a:hover{text-decoration:underline;}
+.api-warn{font-size:11px;color:#92400e;background:#fef9c3;border:1px solid #fde68a;border-radius:6px;padding:8px 12px;margin-bottom:1rem;}
+@media print{
+  body{background:#fff;padding:0;}
+  .container{border:none;padding:0;max-width:100%;}
+  .step-bar,.tabs,.act,.scan-zone,.api-box,.btn-p,.btn-s,.btn-green,#keyRow,.footer{display:none!important;}
+  .sec{display:none!important;}
+  #s3{display:block!important;}
+  .out-wrap{border:none;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Cabal Shop Testcase Generator</h1>
+  <p class="subtitle">Main Shop · Bonus Shop · Celestial Shop</p>
+
+  <div class="step-bar">
+    <div class="si"><div class="sdot active" id="d1">1</div><div class="slabel">Template</div></div>
+    <div class="sline"></div>
+    <div class="si"><div class="sdot" id="d2">2</div><div class="slabel">Fill details</div></div>
+    <div class="sline"></div>
+    <div class="si"><div class="sdot" id="d3">3</div><div class="slabel">Checklist</div></div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="sec on" id="s1">
+    <div class="sec-title">Choose template</div>
+    <div class="sec-sub">Select which shop type you are testing.</div>
+    <div class="tpl-grid">
+      <div class="tpl-card sel" data-t="mainshop" onclick="selTpl(this,'mainshop')">
+        <div class="tpl-prev">
+          <div style="height:7px;background:#1a1a2e;border-radius:2px;width:55%;margin:0 auto 5px;"></div>
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#d1d5db;border-radius:1px;"></div><div style="height:5px;background:#e5e7eb;border-radius:1px;"></div><div style="height:5px;background:#e5e7eb;border-radius:1px;"></div><div style="height:5px;background:#e5e7eb;border-radius:1px;"></div><div style="height:5px;background:#e5e7eb;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#f3f4f6;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1fr 0.7fr 0.7fr 0.6fr;gap:2px;margin-left:20%;"><div style="height:5px;background:#f0fdf4;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div></div>
+          </div>
+        </div>
+        <div class="tpl-name">Main Shop</div>
+        <div class="tpl-desc">Point · Receive LG · Receive AG EXP · Remark</div>
+      </div>
+      <div class="tpl-card" data-t="bonusshop" onclick="selTpl(this,'bonusshop')">
+        <div class="tpl-prev">
+          <div style="height:7px;background:#b45309;border-radius:2px;width:55%;margin:0 auto 5px;"></div>
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#fde68a;border-radius:1px;"></div><div style="height:5px;background:#fef3c7;border-radius:1px;"></div><div style="height:5px;background:#fef3c7;border-radius:1px;"></div><div style="height:5px;background:#fef3c7;border-radius:1px;"></div><div style="height:5px;background:#fef3c7;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#fef9c3;border-radius:1px;"></div><div style="height:5px;background:#fffbeb;border-radius:1px;"></div><div style="height:5px;background:#fffbeb;border-radius:1px;"></div><div style="height:5px;background:#fffbeb;border-radius:1px;"></div><div style="height:5px;background:#fffbeb;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1fr 0.7fr 0.7fr 0.6fr;gap:2px;margin-left:20%;"><div style="height:5px;background:#fef9c3;border-radius:1px;"></div><div style="height:5px;background:#fffbeb;border-radius:1px;"></div><div style="height:5px;background:#fffbeb;border-radius:1px;"></div><div style="height:5px;background:#fffbeb;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div></div>
+          </div>
+        </div>
+        <div class="tpl-name">Bonus Shop</div>
+        <div class="tpl-desc">LG · Limit · Remark</div>
+      </div>
+      <div class="tpl-card" data-t="celestial" onclick="selTpl(this,'celestial')">
+        <div class="tpl-prev">
+          <div style="height:7px;background:#4c1d95;border-radius:2px;width:55%;margin:0 auto 5px;"></div>
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#ede9fe;border-radius:1px;"></div><div style="height:5px;background:#f5f3ff;border-radius:1px;"></div><div style="height:5px;background:#f5f3ff;border-radius:1px;"></div><div style="height:5px;background:#f5f3ff;border-radius:1px;"></div><div style="height:5px;background:#f5f3ff;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#f3f4f6;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div><div style="height:5px;background:#f9fafb;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1fr 0.7fr 0.7fr 0.6fr;gap:2px;margin-left:20%;"><div style="height:5px;background:#ede9fe;border-radius:1px;"></div><div style="height:5px;background:#f5f3ff;border-radius:1px;"></div><div style="height:5px;background:#f5f3ff;border-radius:1px;"></div><div style="height:5px;background:#f5f3ff;border-radius:1px;"></div></div>
+            <div style="display:grid;grid-template-columns:1.4fr 2fr 0.7fr 0.7fr 0.6fr;gap:2px;"><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div><div style="height:5px;background:#dbeafe;border-radius:1px;"></div></div>
+          </div>
+        </div>
+        <div class="tpl-name">Celestial Shop</div>
+        <div class="tpl-desc">AG · Point · Limit · Remark</div>
+      </div>
+    </div>
+    <div class="act">
+      <button class="btn-p" onclick="goStep(2)">Next: Fill details →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="sec" id="s2">
+    <div class="sec-title" id="s2title">Fill in details</div>
+    <div class="sec-sub">Enter values for each field or scan a screenshot to auto-fill.</div>
+
+    <!-- API Key guide box -->
+    <div class="api-box">
+      <div class="api-box-title">🔑 Anthropic API Key — required for Scan image</div>
+      <div class="api-warn">⚠️ Your key is used only in your own browser session. It is never stored or sent anywhere except directly to Anthropic's API.</div>
+      <ol class="api-steps">
+        <li><div class="num">1</div><span>Go to <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> and sign in (or create a free account).</span></li>
+        <li><div class="num">2</div><span>In the left sidebar click <strong>API Keys</strong>, then click <strong>Create Key</strong>.</span></li>
+        <li><div class="num">3</div><span>Give it any name (e.g. "Shop QA Tool"), then click <strong>Create Key</strong>.</span></li>
+        <li><div class="num">4</div><span>Copy the key — it starts with <code style="background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:11px;">sk-ant-api…</code> — and paste it below. You only need to do this once per browser session.</span></li>
+      </ol>
+      <div id="keyRow" style="display:flex;gap:8px;align-items:center;">
+        <input type="password" id="apiKey" placeholder="sk-ant-api…" style="flex:1;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;font-family:inherit;" />
+        <button class="btn-s btn-sm" onclick="saveKey()">Save key</button>
+        <span id="keyStatus" style="font-size:12px;color:#059669;font-weight:600;"></span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" onclick="swTab('manual',this)">✏️ Manual fill</button>
+      <button class="tab" onclick="swTab('scan',this)">📷 Scan image</button>
+    </div>
+    <div class="tc on" id="tc-manual">
+      <div class="shop-form" id="dynForm"></div>
+    </div>
+    <div class="tc" id="tc-scan">
+      <div class="scan-zone" onclick="document.getElementById('imgIn').click()">
+        <input type="file" id="imgIn" accept="image/*" onchange="doScan(event)" />
+        <div style="font-size:32px;margin-bottom:8px;">📷</div>
+        <div style="font-size:13px;color:#6b7280;">Click to upload screenshot or product config photo</div>
+        <div style="font-size:11px;color:#9ca3af;margin-top:4px;">AI reads values and auto-fills Expected Result fields</div>
+      </div>
+      <div id="scanPrev" style="display:none;" class="scan-prev"><img id="scanImg" src="" alt="preview" /></div>
+      <div id="scanLoad" style="display:none;margin-bottom:1rem;"><div class="loading-pill"><div class="spinner"></div> Scanning fields from image…</div></div>
+      <div id="scanOut" style="display:none;" class="scan-res">
+        <div class="scan-res-title">Detected values — select to import</div>
+        <div id="scanList"></div>
+        <button class="btn-p btn-sm" style="margin-top:10px;width:100%;" onclick="importScan()">⬇ Import selected fields</button>
+      </div>
+    </div>
+    <div class="act">
+      <button class="btn-s" onclick="goStep(1)">← Back</button>
+      <button class="btn-p" onclick="genOut()">✦ Generate checklist</button>
+    </div>
+    <div id="genLoad" style="display:none;text-align:right;margin-top:0.75rem;"><div class="loading-pill"><div class="spinner"></div> Building checklist…</div></div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="sec" id="s3">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+      <div>
+        <div class="sec-title" id="outTitle">Checklist</div>
+        <div class="sec-sub" id="outMeta"></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn-green btn-sm" onclick="exportExcel()">⬇ Export Excel</button>
+        <button class="btn-s btn-sm" onclick="window.print()">🖨 Print</button>
+        <button class="btn-s btn-sm" onclick="goStep(1);buildForm()">↺ New</button>
+      </div>
+    </div>
+    <div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div id="outWrap"></div>
+  </div>
+
+  <div class="footer">For QA Team (confidential)</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+let curTpl='mainshop',scanned=[],apiKey='',lastRows=[],lastTpl=null;
+
+function saveKey(){
+  apiKey=document.getElementById('apiKey').value.trim();
+  document.getElementById('keyStatus').textContent=apiKey?'✓ Key saved':'';
+}
+
+const SUB_ROWS=[
+  {id:'icon',label:'รูปไอเทมที่ได้รับถูกต้อง'},
+  {id:'amt', label:'จำนวนไอเทม (amt) แต่ละรายการที่ได้รับถูกต้อง'},
+  {id:'rare',label:'ระดับความหายากที่แสดงบนหน้าเว็บถูกต้อง'},
+  {id:'cash',label:'ของเข้า Cash Inventory ครบถ้วน'},
+  {id:'stat',label:'ค่าสถานะต่างๆ ของไอเทมที่กดรับภายในเกมถูกต้องตามไฟล์'},
+  {id:'dur', label:'ระยะเวลาไอเท็มแต่ละรายการถูกต้อง'},
+  {id:'bind',label:'สถานะ Account Bind แต่ละรายการถูกต้อง'},
+  {id:'nopt',label:'หากจำนวน Point ไม่เพียงพอจะทำการสั่งซื้อไม่ได้เด็ดขาด'},
+];
+
+const TEMPLATES={
+  mainshop:{name:'Main Shop',color:'1a1a2e',main:[
+    {id:'cat',label:'Category'},{id:'pname',label:'Product Name'},
+    {id:'start',label:'Start'},{id:'end',label:'End'},
+    {id:'point',label:'Point'},{id:'reclg',label:'Receive LG'},
+    {id:'recag',label:'Receive AG EXP'},{id:'limit',label:'Limit'},
+    {id:'rday',label:'Reset Day'},{id:'rtime',label:'Reset Time'},
+  ]},
+  bonusshop:{name:'Bonus Shop',color:'b45309',main:[
+    {id:'cat',label:'Category'},{id:'pname',label:'Product Name'},
+    {id:'start',label:'Start'},{id:'end',label:'End'},
+    {id:'lg',label:'LG'},{id:'limit',label:'Limit'},
+    {id:'rday',label:'Reset Day'},{id:'rtime',label:'Reset Time'},
+  ]},
+  celestial:{name:'Celestial Shop',color:'4c1d95',main:[
+    {id:'cat',label:'Category'},{id:'pname',label:'Product Name'},
+    {id:'start',label:'Start'},{id:'end',label:'End'},
+    {id:'ag',label:'AG'},{id:'point',label:'Point'},
+    {id:'limit',label:'Limit'},{id:'rday',label:'Reset Day'},{id:'rtime',label:'Reset Time'},
+  ]}
+};
+
+function selTpl(el,t){curTpl=t;document.querySelectorAll('.tpl-card').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');}
+
+function goStep(n){
+  [1,2,3].forEach(i=>{
+    document.getElementById('s'+i).classList.toggle('on',i===n);
+    const d=document.getElementById('d'+i);
+    d.classList.remove('active','done');
+    if(i===n)d.classList.add('active');
+    else if(i<n)d.classList.add('done');
+  });
+  if(n===2)buildForm();
+}
+
+function swTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tc').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('tc-'+name).classList.add('on');
+}
+
+function buildForm(){
+  const tpl=TEMPLATES[curTpl];
+  document.getElementById('s2title').textContent='Fill in — '+tpl.name;
+  let html=`<table><thead><tr>
+    <th style="width:22%"></th>
+    <th style="width:33%">ผลลัพธ์ที่คาด (Expected Result)</th>
+    <th style="width:13%">ผลลัพธ์ (Test Result)</th>
+    <th style="width:11%">Assignee</th>
+    <th style="width:10%">Test Date</th>
+    <th style="width:11%">Remark</th>
+  </tr></thead><tbody>`;
+  tpl.main.forEach(f=>{
+    html+=`<tr>
+      <td class="lbl">${f.label}</td>
+      <td class="inp"><input type="text" id="f_${f.id}_exp"/></td>
+      <td class="inp"><select class="result-sel" id="f_${f.id}_res"><option value="">—</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+      <td class="inp"><input type="text" id="f_${f.id}_who" placeholder="Name"/></td>
+      <td class="inp"><input type="date" id="f_${f.id}_date"/></td>
+      <td class="inp"><input type="text" id="f_${f.id}_rem"/></td>
+    </tr>`;
+  });
+  SUB_ROWS.forEach(f=>{
+    html+=`<tr>
+      <td style="padding:0;border:1px solid #e5e7eb;background:#fafafa;"></td>
+      <td class="exp-static">${f.label}</td>
+      <td class="inp"><select class="result-sel" id="f_${f.id}_res"><option value="">—</option><option>Pass</option><option>Fail</option><option>N/A</option></select></td>
+      <td class="inp"><input type="text" id="f_${f.id}_who" placeholder="Name"/></td>
+      <td class="inp"><input type="date" id="f_${f.id}_date"/></td>
+      <td class="inp"><input type="text" id="f_${f.id}_rem"/></td>
+    </tr>`;
+  });
+  html+=`<tr>
+    <td class="lbl" style="background:#dbeafe;color:#1e40af;">Info</td>
+    <td colspan="5" class="inp" style="background:#dbeafe;"><input type="text" id="f_info_exp" placeholder="สีฟ้า ยืนยันว่ารายการถูกต้อง" style="background:transparent;"/></td>
+  </tr></tbody></table>`;
+  document.getElementById('dynForm').innerHTML=html;
+}
+
+const SCAN_MAP={category:'cat_exp',product_name:'pname_exp',start_date:'start_exp',end_date:'end_exp',ag:'ag_exp',point:'point_exp',lg:'lg_exp',receive_lg:'reclg_exp',receive_ag_exp:'recag_exp',limit:'limit_exp',reset_day:'rday_exp',reset_time:'rtime_exp',info_note:'info_exp'};
+const SCAN_LABEL={category:'Category',product_name:'Product Name',start_date:'Start',end_date:'End',ag:'AG',point:'Point',lg:'LG',receive_lg:'Receive LG',receive_ag_exp:'Receive AG EXP',limit:'Limit',reset_day:'Reset Day',reset_time:'Reset Time',info_note:'Info'};
+
+async function doScan(e){
+  const file=e.target.files[0];if(!file)return;
+  if(!apiKey){alert('Please paste your Anthropic API key first (see the guide above).');return;}
+  const reader=new FileReader();
+  reader.onload=async(ev)=>{
+    const b64=ev.target.result.split(',')[1];
+    document.getElementById('scanPrev').style.display='block';
+    document.getElementById('scanImg').src=ev.target.result;
+    document.getElementById('scanLoad').style.display='block';
+    document.getElementById('scanOut').style.display='none';
+    try{
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,
+          messages:[{role:'user',content:[
+            {type:'image',source:{type:'base64',media_type:file.type,data:b64}},
+            {type:'text',text:'Extract shop/product config values for a QA checklist. Return ONLY JSON, no markdown: {"category":"","product_name":"","start_date":"","end_date":"","ag":"","point":"","lg":"","receive_lg":"","receive_ag_exp":"","limit":"","reset_day":"","reset_time":"","info_note":""}. Empty string if not visible.'}
+          ]}]
+        })
+      });
+      const data=await resp.json();
+      let txt=(data.content||[]).map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+      scanned=Object.entries(JSON.parse(txt)).filter(([k,v])=>v).map(([k,v])=>({key:k,val:v}));
+      document.getElementById('scanList').innerHTML=scanned.map((s,i)=>`<div class="srow"><input type="checkbox" id="sc${i}" checked/><label for="sc${i}"><strong>${SCAN_LABEL[s.key]||s.key}:</strong> ${s.val}</label></div>`).join('');
+      document.getElementById('scanOut').style.display='block';
+    }catch(err){
+      document.getElementById('scanList').innerHTML='<p style="font-size:12px;color:#dc2626;">Could not extract — check your API key or try manual fill.</p>';
+      document.getElementById('scanOut').style.display='block';
+    }
+    document.getElementById('scanLoad').style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function importScan(){
+  scanned.forEach((s,i)=>{
+    const cb=document.getElementById('sc'+i);
+    if(cb&&cb.checked){const fid=SCAN_MAP[s.key];if(fid){const el=document.getElementById('f_'+fid);if(el)el.value=s.val;}}
+  });
+  swTab('manual',document.querySelectorAll('.tab')[0]);
+  document.querySelectorAll('.tab')[1].classList.remove('on');
+}
+
+function gv(id){const el=document.getElementById('f_'+id);return el?el.value.trim():'';}
+function badge(r){
+  if(!r||r==='—')return '<span class="badge pend">—</span>';
+  if(r==='Pass')return '<span class="badge pass">Pass</span>';
+  if(r==='Fail')return '<span class="badge fail">Fail</span>';
+  return '<span class="badge na">N/A</span>';
+}
+
+function buildAllRows(){
+  const tpl=TEMPLATES[curTpl];
+  const mainRows=tpl.main.map(f=>({...f,sub:false,exp:gv(f.id+'_exp'),res:gv(f.id+'_res'),who:gv(f.id+'_who'),dt:gv(f.id+'_date'),rem:gv(f.id+'_rem')}));
+  const subRows=SUB_ROWS.map(f=>({...f,sub:true,exp:f.label,res:gv(f.id+'_res'),who:gv(f.id+'_who'),dt:gv(f.id+'_date'),rem:gv(f.id+'_rem')}));
+  const infoRow={id:'info',label:'Info',info:true,exp:gv('info_exp')||'สีฟ้า ยืนยันว่ารายการถูกต้อง'};
+  return{tpl,rows:[...mainRows,...subRows,infoRow],testable:[...mainRows,...subRows]};
+}
+
+function genOut(){
+  document.getElementById('genLoad').style.display='block';
+  setTimeout(()=>{
+    const{tpl,rows,testable}=buildAllRows();
+    lastRows=rows;lastTpl=tpl;
+    const withRes=testable.filter(f=>f.res&&f.res!=='—');
+    const passed=testable.filter(f=>f.res==='Pass').length;
+    const pct=withRes.length?Math.round(passed/withRes.length*100):0;
+    const fill=document.getElementById('progFill');
+    fill.style.width=pct+'%';fill.style.background='#'+tpl.color;
+    document.getElementById('outTitle').textContent=tpl.name+' — QA Checklist';
+    document.getElementById('outMeta').textContent=`${testable.length} checks · ${passed} passed · ${withRes.length-passed} remaining`;
+    let html=`<div class="out-wrap"><div style="background:#${tpl.color};padding:1rem 1.25rem;">
+      <div style="font-size:15px;font-weight:600;color:#fff;">${tpl.name} — QA Checklist</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.65);margin-top:2px;">Generated ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div>
+    </div>
+    <table class="out-table"><thead><tr>
+      <th style="width:22%"></th>
+      <th style="width:31%">ผลลัพธ์ที่คาด (Expected Result)</th>
+      <th style="width:13%">ผลลัพธ์ (Test Result)</th>
+      <th style="width:11%">Assignee</th>
+      <th style="width:10%">Test Date</th>
+      <th style="width:13%">Remark</th>
+    </tr></thead><tbody>`;
+    rows.forEach(f=>{
+      if(f.info){html+=`<tr><td class="field info-cell">Info</td><td colspan="5" class="info-cell">${f.exp}</td></tr>`;}
+      else if(f.sub){html+=`<tr><td style="border:1px solid #e5e7eb;background:#fafafa;"></td><td class="exp-italic">${f.exp}</td><td style="text-align:center;border:1px solid #e5e7eb;">${badge(f.res)}</td><td class="exp-val">${f.who}</td><td class="exp-val">${f.dt}</td><td class="exp-val">${f.rem}</td></tr>`;}
+      else{html+=`<tr><td class="field">${f.label}</td><td class="exp-val">${f.exp}</td><td style="text-align:center;border:1px solid #e5e7eb;">${badge(f.res)}</td><td class="exp-val">${f.who}</td><td class="exp-val">${f.dt}</td><td class="exp-val">${f.rem}</td></tr>`;}
+    });
+    html+=`</tbody></table></div>`;
+    document.getElementById('outWrap').innerHTML=html;
+    document.getElementById('genLoad').style.display='none';
+    goStep(3);
+  },300);
+}
+
+function allBorders(){const s={style:'thin',color:{rgb:'D1D5DB'}};return{top:s,bottom:s,left:s,right:s};}
+function makeStyle(opts={}){
+  const base={font:{name:'Arial',sz:opts.sz||10},alignment:{vertical:'center',wrapText:true},border:allBorders()};
+  if(opts.bold)base.font.bold=true;
+  if(opts.italic)base.font.italic=true;
+  if(opts.color)base.font.color={rgb:opts.color};
+  if(opts.bg)base.fill={fgColor:{rgb:opts.bg},patternType:'solid'};
+  if(opts.halign)base.alignment.horizontal=opts.halign;
+  return base;
+}
+function setCell(ws,r,c,val,style){
+  const addr=XLSX.utils.encode_cell({r,c});
+  ws[addr]={t:typeof val==='number'?'n':'s',v:val??'',s:style};
+}
+
+function exportExcel(){
+  if(!lastRows.length){alert('Generate checklist first.');return;}
+  const tpl=lastTpl;
+  const hdrBg=tpl.color;
+  const wb=XLSX.utils.book_new();
+  const ws={};
+  let ri=0;
+
+  setCell(ws,ri,0,tpl.name+' — QA Checklist',makeStyle({bold:true,sz:13,color:'FFFFFF',bg:hdrBg}));
+  for(let c=1;c<=5;c++)setCell(ws,ri,c,'',makeStyle({bg:hdrBg}));
+  ri++;
+  setCell(ws,ri,0,'Generated: '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),makeStyle({sz:10,color:'FFFFFF',bg:hdrBg}));
+  for(let c=1;c<=5;c++)setCell(ws,ri,c,'',makeStyle({bg:hdrBg}));
+  ri++;
+  for(let c=0;c<=5;c++)setCell(ws,ri,c,'',makeStyle({}));
+  ri++;
+
+  const hdrStyle=makeStyle({bold:true,sz:10,bg:'F3F4F6',halign:'center'});
+  ['','ผลลัพธ์ที่คาด (Expected Result)','ผลลัพธ์ (Test Result)','Assignee','Test Date','Remark'].forEach((h,c)=>setCell(ws,ri,c,h,hdrStyle));
+  ri++;
+
+  const fieldStyle  =makeStyle({bold:true,bg:'F5F5F5'});
+  const subEmptyStyle=makeStyle({bg:'FAFAFA'});
+  const subExpStyle =makeStyle({italic:true,bg:'FFFFFF',color:'374151'});
+  const expStyle    =makeStyle({color:'374151'});
+  const metaStyle   =makeStyle({color:'6B7280'});
+  const infoLblStyle=makeStyle({bold:true,color:'1E40AF',bg:'DBEAFE'});
+  const infoCellStyle=makeStyle({color:'1E40AF',bg:'DBEAFE'});
+  const passStyle   =makeStyle({bold:true,color:'166534',bg:'DCFCE7',halign:'center'});
+  const failStyle   =makeStyle({bold:true,color:'991B1B',bg:'FEE2E2',halign:'center'});
+  const naStyle     =makeStyle({color:'6B7280',bg:'F3F4F6',halign:'center'});
+  const pendStyle   =makeStyle({color:'92400E',bg:'FEF9C3',halign:'center'});
+  function resStyle(r){if(r==='Pass')return passStyle;if(r==='Fail')return failStyle;if(r==='N/A')return naStyle;return pendStyle;}
+
+  const dataStartRow=ri;
+  lastRows.forEach(f=>{
+    if(f.info){
+      setCell(ws,ri,0,'Info',infoLblStyle);
+      [1,2,3,4,5].forEach(c=>setCell(ws,ri,c,c===1?f.exp:'',infoCellStyle));
+    } else if(f.sub){
+      setCell(ws,ri,0,'',subEmptyStyle);
+      setCell(ws,ri,1,f.exp,subExpStyle);
+      setCell(ws,ri,2,f.res||'—',resStyle(f.res));
+      setCell(ws,ri,3,f.who||'',metaStyle);
+      setCell(ws,ri,4,f.dt||'',metaStyle);
+      setCell(ws,ri,5,f.rem||'',metaStyle);
+    } else {
+      setCell(ws,ri,0,f.label,fieldStyle);
+      setCell(ws,ri,1,f.exp||'',expStyle);
+      setCell(ws,ri,2,f.res||'—',resStyle(f.res));
+      setCell(ws,ri,3,f.who||'',metaStyle);
+      setCell(ws,ri,4,f.dt||'',metaStyle);
+      setCell(ws,ri,5,f.rem||'',metaStyle);
+    }
+    ri++;
+  });
+
+  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:5}},{s:{r:1,c:0},e:{r:1,c:5}}];
+
+  ws['!dataValidation']=[];
+  for(let row=dataStartRow;row<ri-1;row++){
+    ws['!dataValidation'].push({
+      type:'list',sqref:XLSX.utils.encode_cell({r:row,c:2}),
+      formula1:'"—,Pass,Fail,N/A"',showDropDown:false,
+      showErrorMessage:true,error:'Please select a valid option',errorTitle:'Invalid value'
+    });
+  }
+
+  ws['!cols']=[{wch:26},{wch:44},{wch:16},{wch:14},{wch:14},{wch:20}];
+  ws['!rows']=[];
+  ws['!rows'][0]={hpt:22};ws['!rows'][1]={hpt:16};
+  for(let r=dataStartRow;r<ri;r++)ws['!rows'][r]={hpt:18};
+  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:ri-1,c:5}});
+
+  XLSX.utils.book_append_sheet(wb,ws,tpl.name);
+  XLSX.writeFile(wb,`${tpl.name.replace(/\s+/g,'_')}_QA_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+buildForm();
+</script>
+</body>
+</html>
